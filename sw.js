@@ -1,7 +1,7 @@
 /* Service Worker: hält die Hülle auf dem Gerät, damit die App auch ohne Netz startet, und liefert die Fotos aus
    dem Bildspeicher, den kern.js füllt. Inhalte und Einträge laufen nicht hierüber.
    Bei jeder Änderung an der Hülle FASSUNG hochzählen. */
-const FASSUNG = '1', HUELLE = 'huelle-' + FASSUNG, BILDER = 'bilder-1';
+const FASSUNG = '2', HUELLE = 'huelle-' + FASSUNG, BILDER = 'bilder-1';
 const TEILE = ['./', 'huelle.css', 'kern.js', 'manifest.webmanifest', 'symbol/icon-192.png', 'symbol/icon-512.png', 'symbol/maskable-512.png', 'symbol/apple-touch-icon.png', 'symbol/favicon-32.png', 'fonts/barlow-sc-600.woff2', 'fonts/barlow-sc-700.woff2', 'fonts/hanken.woff2'];
 const BASIS = new URL('./', self.location);
 

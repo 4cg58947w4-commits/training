@@ -8,7 +8,7 @@
    Auf dem Gerät:     Kopie der Dateien, dazu eine Warteschlange mit Änderungen, die noch nicht übertragen sind. */
 const Kern = (() => {
   'use strict';
-  const FASSUNG = 1, ZWEIG = 'main', BEREICH = 'training-daten', SAMML = ['days', 'tests', 'state', 'coach'];
+  const FASSUNG = 2, ZWEIG = 'main', BEREICH = 'training-daten', SAMML = ['days', 'tests', 'state', 'coach'];
   const LOKAL = location.hostname === 'localhost';
   const lies = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   let voll = false;
@@ -43,15 +43,16 @@ const Kern = (() => {
 
   /* ---------- Schnittstelle ---------- */
   class Fehler extends Error { constructor(art, status = 0) { super(art + ' ' + status); this.art = art; this.status = status; } }
+  let abbruch = null, laufStart = 0;                                   /* bricht einen Abgleich ab, der im Hintergrund hängen blieb */
   async function ruf(weg, { art = 'GET', daten, roh, etag, erlaubt = [], key = zugang && zugang.key } = {}) {
-    const ab = new AbortController(), uhr = setTimeout(() => ab.abort(), 25000), h = { Authorization: 'Bearer ' + key, Accept: roh ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' }; let a, t;
-    if (etag) h['If-None-Match'] = etag; if (daten) h['Content-Type'] = 'application/json';
+    const ab = new AbortController(), uhr = setTimeout(() => ab.abort(), 25000), dazu = abbruch && abbruch.signal, stopp = () => ab.abort(), h = { Authorization: 'Bearer ' + key, Accept: roh ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' }; let a, t;
+    if (etag) h['If-None-Match'] = etag; if (daten) h['Content-Type'] = 'application/json'; if (dazu) dazu.addEventListener('abort', stopp);
     try { a = await fetch(API + weg, { method: art, headers: h, body: daten ? JSON.stringify(daten) : undefined, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ab.signal }); t = a.status === 304 ? '' : roh === 'bild' && a.ok ? await a.arrayBuffer() : await a.text(); }
-    catch (e) { throw new Fehler('netz'); } finally { clearTimeout(uhr); }
+    catch (e) { throw new Fehler('netz'); } finally { clearTimeout(uhr); if (dazu) dazu.removeEventListener('abort', stopp); }
     if (a.ok && roh === 'bild') return { b: t };
     if (a.ok || a.status === 304 || erlaubt.includes(a.status)) { let j = null; if (!roh && t) try { j = JSON.parse(t); } catch (e) { throw new Fehler('server', a.status); } return { ok: a.ok, status: a.status, j, t, etag: a.headers.get('etag') }; }
     if (a.status === 401) throw new Fehler('schluessel', 401);
-    if (a.status === 403 || a.status === 429) throw new Fehler(a.status === 429 || a.headers.get('retry-after') || a.headers.get('x-ratelimit-remaining') === '0' ? 'warten' : 'recht', a.status);
+    if (a.status === 403 || a.status === 429) throw new Fehler(a.status === 429 || a.headers.get('retry-after') || a.headers.get('x-ratelimit-remaining') === '0' || (typeof t === 'string' && /rate limit|abuse|wait/i.test(t)) ? 'warten' : 'recht', a.status);
     if (a.status === 404) throw new Fehler('weg', 404);
     if (a.status === 409) throw new Fehler('leer', 409);
     throw new Fehler('server', a.status);
@@ -105,11 +106,11 @@ const Kern = (() => {
   let lauf = null, nochmal = false, uhr = 0, patzer = 0;
   function abgleich() {
     clearTimeout(uhr); uhr = 0; if (!zugang) return Promise.resolve(); if (lauf) { nochmal = true; return lauf; }
-    stand.laeuft = true; melde();
+    stand.laeuft = true; laufStart = Date.now(); abbruch = new AbortController(); melde();
     lauf = (async () => {
       try { await hole(); await sende(); stand.art = voll ? 'voll' : 'ok'; patzer = 0; kopf.zeit = new Date().toISOString(); leg(K.kopf, kopf); }
       catch (e) { stand.art = e instanceof Fehler ? e.art : 'server'; if (!(e instanceof Fehler)) console.error(e); patzer++; plane(Math.min(300000, 8000 * 2 ** Math.min(patzer, 6)) * (stand.art === 'netz' && !navigator.onLine ? 4 : 1)); }
-      finally { lauf = null; stand.laeuft = false; melde(); neueFassung(); if (stand.art === 'ok') holeFotos(); if (nochmal) { nochmal = false; if (stand.art === 'ok') abgleich(); } }
+      finally { lauf = null; abbruch = null; stand.laeuft = false; melde(); neueFassung(); if (stand.art === 'ok') holeFotos(); if (nochmal) { const sofort = nochmal === 'sofort'; nochmal = false; if (sofort || stand.art === 'ok') abgleich(); } }
     })();
     return lauf;
   }
@@ -167,7 +168,7 @@ const Kern = (() => {
   }
   function einrichten(grund) {
     bild(`<div class="h-blatt">${LOGO}<h1>${zugang ? 'Neu verbinden' : 'Einmal verbinden'}</h1><p>${grund ? esc(grund) : 'Dein Plan und deine Einträge liegen in deinem privaten Bereich bei GitHub. Damit die App dort lesen und schreiben darf, braucht sie einen Zugangsschlüssel.'}</p>
-      <div class="h-karte"><h2>1. Schlüssel erstellen</h2><a class="h-k" href="${esc(SCHLUESSEL)}" target="_blank" rel="noopener">GitHub öffnen</a><p>Name und Rechte sind schon ausgefüllt. Du machst dort nur noch das:</p><ol><li><p>Bei „Repository access“ die Option „Only select repositories“ antippen und <b>${esc(BEREICH)}</b> auswählen.</p></li><li><p>Ganz unten auf „Generate token“ tippen und bestätigen.</p></li><li><p>Den Schlüssel kopieren. Er wird nur einmal angezeigt.</p></li></ol></div>
+      <div class="h-karte"><h2>1. Schlüssel erstellen</h2><a class="h-k" href="${esc(SCHLUESSEL)}" target="_blank" rel="noopener">GitHub öffnen</a><p>Melde dich an, falls GitHub danach fragt. Name und Rechte sind schon ausgefüllt, du machst nur noch das:</p><ol><li><p>Bei „Repository access“ die Option „Only select repositories“ antippen und <b>${esc(BEREICH)}</b> auswählen.</p></li><li><p>Ganz unten auf „Generate token“ tippen und bestätigen.</p></li><li><p>Den Schlüssel kopieren. Er wird nur einmal angezeigt.</p></li></ol></div>
       <form class="h-karte" id="h-form"><h2>2. Schlüssel einfügen</h2><label for="h-key">Zugangsschlüssel</label><div class="h-reihe"><input id="h-key" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…"><button type="button" class="h-k hell" data-h="einfuegen">Einfügen</button></div><p id="h-text" role="alert"></p><button class="h-k" id="h-los">Verbinden</button></form>
       <p class="h-klein">Der Schlüssel bleibt auf diesem Gerät und öffnet nur diesen einen Bereich. Gib ihn niemandem weiter, auch nicht im Chat.</p>${zugang && paket ? '<button class="h-k still" data-h="spaeter">Später, erst weitertrainieren</button>' : ''}</div>`);
   }
@@ -198,7 +199,7 @@ const Kern = (() => {
 
   async function los() {
     if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => { });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (wartend()) abgleich(); neueFassung(); } else { sichtbar = Date.now(); abgleich(); } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (wartend()) abgleich(); neueFassung(); } else { sichtbar = Date.now(); if (lauf && Date.now() - laufStart > 6000) { nochmal = 'sofort'; abbruch.abort(); } else abgleich(); } });
     addEventListener('online', abgleich); setInterval(() => { if (!document.hidden && !lauf) abgleich(); }, 300000);
     if (zugang && paket) { starte(); return abgleich(); }
     if (zugang) { laedt('Dein Plan wird geladen.'); try { await ladeAlles(); } catch (e) { e.art === 'schluessel' ? einrichten('Der Zugangsschlüssel gilt nicht mehr. Erstell einen neuen, deine Einträge bleiben erhalten.') : fehlerbild(GRUND[e.art] || GRUND.server); } return; }
