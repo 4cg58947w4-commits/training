@@ -1,0 +1,33 @@
+/* Hülle: Schriften, Startbild, Installation und Verbinden. Die eigentliche App bringt ihre Stile selbst mit. */
+@font-face{font-family:Barlow;src:url(fonts/barlow-sc-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Barlow;src:url(fonts/barlow-sc-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Hanken;src:url(fonts/hanken.woff2) format("woff2");font-weight:300 900;font-display:swap}
+html,body{height:100%;margin:0}
+body{background:#1a1050;overflow:hidden;-webkit-text-size-adjust:100%}
+img.fehlt{visibility:hidden}
+#huelle{position:fixed;inset:0;z-index:50;overflow-y:auto;overscroll-behavior:contain;color:#fff;background-color:#1a1050;background-image:linear-gradient(180deg,#1a1050,#4a2fae);font:16px/1.5 Hanken,system-ui,sans-serif;transition:opacity .22s}
+#huelle[hidden]{display:none}#huelle.weg{opacity:0;pointer-events:none}
+#huelle *{box-sizing:border-box}
+#huelle h1,#huelle h2{font-family:Barlow,"Arial Narrow",sans-serif;font-weight:700;line-height:1.1;margin:0;text-wrap:balance}
+#huelle h1{font-size:36px}#huelle h2{font-size:23px}#huelle p{margin:0}
+.h-laden{min-height:100%;display:grid;align-content:center;justify-items:center;gap:18px;text-align:center;padding:24px}
+.h-laden img,.h-logo{border-radius:22.5%;display:block;box-shadow:0 18px 40px -16px #000a}
+.h-laden p{min-height:24px;color:#d9d1ff}
+.h-blatt{max-width:520px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));display:grid;gap:18px}
+.h-karte{background:#ffffff17;border-radius:22px;padding:18px;display:grid;gap:14px}
+.h-karte ol{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
+.h-karte li{counter-increment:s;display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;line-height:1.4}
+.h-karte li::before{content:counter(s);font:700 17px/30px Barlow,sans-serif;width:30px;height:30px;border-radius:50%;background:#ffffff2b;text-align:center}
+.h-karte li p{padding-top:3px}
+.h-karte label{font-weight:700;margin-bottom:-6px}
+.hi{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-5px;margin:0 2px}
+.h-k{font:700 17px/1.2 Hanken,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:54px;padding:12px 22px;border:0;border-radius:999px;background:#ff7a66;color:#2c0b1e;text-decoration:none;text-align:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.h-k.hell{background:#ffffff2b;color:#fff}.h-k.still{background:none;color:#fff;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ffffff80}
+.h-k:disabled{opacity:.6}
+.h-reihe{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.h-reihe input{font:16px/1.4 Hanken,system-ui,sans-serif;width:100%;min-height:54px;padding:12px 16px;border:2px solid #ffffff59;border-radius:18px;background:#120a3a;color:#fff}
+.h-reihe input::placeholder{color:#b9aef0}
+.h-klein{font-size:15px;color:#d9d1ff}
+#h-form [role=alert]{color:#ffd2c9;font-weight:600}#h-form [role=alert]:empty{display:none}
+#huelle :focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){#huelle{transition:none}}
